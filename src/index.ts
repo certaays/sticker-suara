@@ -145,14 +145,27 @@ app.post("/webhook", async (req, res) => {
 
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), "ss-"));
   const inputPath = path.join(tmpDir, "input.mp4");
-  const stickerPath = path.join(tmpDir, "sticker.webp");
-  const voicePath = path.join(tmpDir, "voice.ogg");
+  const outputPath = path.join(tmpDir, "sticker.mp4");
 
   try {
     await downloadMedia(msg.media.url, inputPath);
-    await convertToStickerAndVoice(inputPath, stickerPath, voicePath);
-    await sendFileBase64("sendSticker", msg.from, stickerPath, "image/webp");
-    await sendFileBase64("sendVoice", msg.from, voicePath, "audio/ogg; codecs=opus");
+    await execFileAsync("ffmpeg", [
+      "-y",
+      "-i",
+      inputPath,
+      "-t",
+      "6",
+      "-vf",
+      "scale=512:512:force_original_aspect_ratio=decrease,pad=512:512:(ow-iw)/2:(oh-ih)/2:color=black",
+      "-c:v",
+      "libx264",
+      "-c:a",
+      "aac",
+      "-movflags",
+      "+faststart",
+      outputPath,
+    ]);
+    await sendFileBase64("sendSticker", msg.from, outputPath, "video/mp4");
   } catch (err) {
     console.error("Failed to process sticker suara:", err);
   } finally {
