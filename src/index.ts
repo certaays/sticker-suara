@@ -40,7 +40,13 @@ function wahaHeaders(contentType?: string): Record<string, string> {
 }
 
 async function downloadMedia(url: string, destPath: string): Promise<void> {
-  const res = await fetch(url, { headers: wahaHeaders() });
+  const parsed = new URL(url);
+  const fixedUrl =
+    parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1"
+      ? `${WAHA_URL}${parsed.pathname}${parsed.search}`
+      : url;
+
+  const res = await fetch(fixedUrl, { headers: wahaHeaders() });
   if (!res.ok) {
     throw new Error(`Failed to download media: ${res.status} ${res.statusText}`);
   }
